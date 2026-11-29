@@ -12,9 +12,11 @@ function jsonError(message, status = 400) {
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const readToken = (env.TMDB_READ_TOKEN || "").trim();
-  const apiKey = (env.TMDB_API_KEY || "").trim();
-  if (!readToken && !apiKey) {
+  const rawCred = (env.TMDB_API_KEY || env.TMDB_READ_TOKEN || "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+
+  if (!rawCred) {
     return jsonError("Server misconfiguration: TMDB secret missing.", 500);
   }
 
@@ -65,7 +67,7 @@ export async function onRequestGet(context) {
       queryParams.set("query", query);
       queryParams.set("include_adult", "false");
       queryParams.set("page", String(page));
-      edgeTtl = 1800; // 30 minutes edge cache for searches
+      edgeTtl = 1800;
       break;
     }
     case "details": {
@@ -75,9 +77,8 @@ export async function onRequestGet(context) {
         return jsonError("Invalid TMDB ID or media type.", 400);
       }
       path = `/${type}/${id}`;
-      // Bundle Season 1 episodes for TV so opening a show costs 1 request instead of 2
       queryParams.set("append_to_response", type === "tv" ? "videos,season/1" : "videos");
-      edgeTtl = 43200; // 12 hours
+      edgeTtl = 43200;
       break;
     }
     case "season": {
@@ -87,14 +88,13 @@ export async function onRequestGet(context) {
         return jsonError("Invalid TMDB ID or season number.", 400);
       }
       path = `/tv/${id}/season/${season}`;
-      edgeTtl = 43200; // 12 hours
+      edgeTtl = 43200;
       break;
     }
     default:
       return jsonError("Invalid action parameter.", 400);
   }
 
-  // Normalized edge cache key (no secrets in key)
   const cacheKey = new Request(`https://tmdb-cache.internal${path}?${queryParams.toString()}`);
   const cache = caches.default;
   const cached = await cache.match(cacheKey);
@@ -102,10 +102,10 @@ export async function onRequestGet(context) {
 
   const upstreamUrl = new URL(`${TMDB_BASE}${path}?${queryParams.toString()}`);
   const upstreamHeaders = { Accept: "application/json" };
-  if (readToken) {
-    upstreamHeaders.Authorization = `Bearer ${readToken}`;
+  if (rawCred.includes(".")) {
+    upstreamHeaders.Authorization = `Bearer ${rawCred}`;
   } else {
-    upstreamUrl.searchParams.set("api_key", apiKey);
+    upstreamUrl.searchParams.set("api_key", rawCred);
   }
 
   const upstreamRes = await fetch(upstreamUrl.toString(), { headers: upstreamHeaders });
