@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CineStream — Watch & Download</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header id="top-bar" class="top-bar">
+      <div class="header-inner">
+        <div class="header-top">
+          <button type="button" id="brand-home" class="brand">
+            Cine<span>Stream</span>
+          </button>
+
+          <nav class="desktop-nav" aria-label="Main navigation">
+            <button type="button" class="dnav-btn active" data-tab="home">Home</button>
+            <button type="button" class="dnav-btn" data-tab="explore">Search</button>
+            <button type="button" class="dnav-btn" data-tab="tv">TV Shows</button>
+            <button type="button" class="dnav-btn" data-tab="watchlist">Watchlist</button>
+          </nav>
+        </div>
+
+        <div class="search-wrap">
+          <form id="search-form" class="search-box" autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+            </svg>
+            <input
+              type="text"
+              id="search-input"
+              placeholder="Search movies, TV shows, or enter TMDB / AniList ID..."
+              aria-label="Search movies or TV shows"
+            />
+            <span class="kbd-hint">/</span>
+            <button type="button" id="clear-search" class="clear-btn hidden" aria-label="Clear search">&times;</button>
+            <button type="submit" id="search-btn" class="search-submit">Search</button>
+          </form>
+          <!-- Zero-API local catalog & direct ID dropdown -->
+          <div id="suggestions" class="suggestions"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- HOME VIEW (100% Static JSON = 0 Function Calls) -->
+    <main id="home-view" class="view">
+      <div id="recent-row" class="recent-row hidden"></div>
+
+      <section class="section">
+        <div class="section-header">
+          <h2>Now Showing</h2>
+          <button type="button" id="see-all-now" class="see-all-btn">See All</button>
+        </div>
+        <div id="now-showing-row" class="poster-carousel"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header wrap-header">
+          <h2>Trending This Week</h2>
+          <div class="toolbar-controls">
+            <div id="home-type-pills" class="pills">
+              <button type="button" class="pill active" data-type="all">All</button>
+              <button type="button" class="pill" data-type="movie">Movies</button>
+              <button type="button" class="pill" data-type="tv">TV</button>
+            </div>
+            <select id="home-sort-select" class="select-input" aria-label="Sort trending">
+              <option value="default">Sort: Trending</option>
+              <option value="rating">Highest Rated</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
+        </div>
+        <div id="trending-grid" class="media-grid"></div>
+        <div class="load-more-wrap">
+          <button type="button" id="home-load-more" class="load-more-btn hidden">Load More</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2>Popular Movies</h2>
+          <button type="button" id="see-all-popular" class="see-all-btn">See All</button>
+        </div>
+        <div id="popular-list" class="popular-list"></div>
+      </section>
+    </main>
+
+    <!-- GRID VIEW (Search / TV / Watchlist / See All) -->
+    <main id="grid-view" class="view hidden">
+      <div class="section-header wrap-header">
+        <div>
+          <h2 id="grid-title">Search</h2>
+          <p id="grid-status" class="status-text"></p>
+        </div>
+        <div class="toolbar-controls">
+          <div id="grid-type-pills" class="pills hidden">
+            <button type="button" class="pill active" data-type="multi">All</button>
+            <button type="button" class="pill" data-type="movie">Movies</button>
+            <button type="button" class="pill" data-type="tv">TV</button>
+          </div>
+          <select id="grid-sort-select" class="select-input" aria-label="Sort results">
+            <option value="default">Sort: Relevance</option>
+            <option value="rating">Highest Rated</option>
+            <option value="newest">Newest</option>
+          </select>
+          <button type="button" id="grid-back-btn" class="see-all-btn hidden">Back</button>
+        </div>
+      </div>
+
+      <div id="grid-container" class="media-grid"></div>
+      <div class="load-more-wrap">
+        <button type="button" id="grid-load-more" class="load-more-btn hidden">Load More</button>
+      </div>
+    </main>
+
+    <!-- UNIFIED WATCH + DOWNLOAD DETAIL WORKSPACE -->
+    <section id="detail-view" class="detail-view hidden">
+      <div class="detail-hero">
+        <img id="detail-backdrop" class="detail-backdrop" alt="" />
+        <div class="detail-gradient"></div>
+
+        <div class="detail-top-actions">
+          <button type="button" id="detail-back" class="circle-btn" aria-label="Go back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+          <button type="button" id="detail-bookmark" class="circle-btn" aria-label="Save to Watchlist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="detail-hero-text">
+          <span id="detail-type-badge" class="hero-badge">MOVIE</span>
+          <h1 id="detail-title">Loading...</h1>
+          <p id="detail-genres" class="detail-genres"></p>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="stats-row">
+          <button type="button" id="btn-trailer" class="trailer-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+            Trailer
+          </button>
+
+          <div class="stat-item">
+            <svg class="red-icon" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"></path>
+            </svg>
+            <div>
+              <span class="stat-label">TMDB Rating</span>
+              <strong id="detail-rating" class="stat-value">--</strong>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <svg class="red-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+            </svg>
+            <div>
+              <span id="detail-duration-label" class="stat-label">Duration</span>
+              <strong id="detail-duration" class="stat-value">--</strong>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div>
+              <span class="stat-label">Reference</span>
+              <strong id="detail-id-label" class="stat-value">#--</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" id="cta-watch" class="cta-btn cta-watch">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+            Watch Online
+          </button>
+          <button type="button" id="cta-download" class="cta-btn cta-download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round"></path>
+              <polyline points="7 10 12 15 17 10" stroke-linecap="round" stroke-linejoin="round"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3" stroke-linecap="round"></line>
+            </svg>
+            Download
+          </button>
+        </div>
+
+        <!-- Shared Episode Bar -->
+        <div id="episode-bar" class="episode-bar hidden">
+          <label id="tv-season-wrap" class="ep-field">
+            <span>Season</span>
+            <select id="season-select" class="select-input"></select>
+          </label>
+          <label id="tv-episode-wrap" class="ep-field">
+            <span>Episode</span>
+            <select id="episode-select" class="select-input"></select>
+          </label>
+          <label id="anime-ep-wrap" class="ep-field hidden">
+            <span>Episode</span>
+            <input id="anime-ep-input" type="number" min="1" value="1" class="select-input anime-input" />
+          </label>
+        </div>
+
+        <!-- Unified Workspace Panel -->
+        <div id="workspace-panel" class="workspace-panel hidden">
+          <div class="mode-tabs" role="tablist">
+            <button type="button" id="tab-watch" class="mode-tab active" role="tab">Watch Online</button>
+            <button type="button" id="tab-download" class="mode-tab" role="tab">Download Links</button>
+          </div>
+
+          <div id="watch-pane" class="workspace-pane">
+            <div class="iframe-wrapper">
+              <iframe
+                id="video-player"
+                src=""
+                title="Stream Player"
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                allowfullscreen
+                referrerpolicy="origin"
+              ></iframe>
+            </div>
+            <div class="server-section">
+              <span class="server-heading">Switch Stream Server</span>
+              <div id="server-buttons" class="server-buttons"></div>
+            </div>
+            <p id="player-notice" class="player-notice"></p>
+          </div>
+
+          <div id="download-pane" class="workspace-pane hidden">
+            <div class="dl-controls">
+              <label class="toggle-check" title="Blocks ad popups while allowing file downloads">
+                <input type="checkbox" id="sandbox-toggle" checked />
+                <span>Block Popups</span>
+              </label>
+              <a id="open-direct-tab" class="direct-link" href="#" target="_blank" rel="noopener noreferrer">
+                Open External &#8599;
+              </a>
+            </div>
+            <div id="download-shell" class="download-shell"></div>
+            <p class="dl-note">
+              Scroll inside the panel to pick a quality (1080p / 720p / 480p). If a download host requires a new tab, uncheck <strong>Block Popups</strong> or use <strong>Open External &#8599;</strong>.
+            </p>
+          </div>
+        </div>
+
+        <p id="detail-overview" class="detail-overview"></p>
+      </div>
+    </section>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="nav-btn active" data-tab="home">
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke-linejoin="round"></path>
+          </svg>
+          <span>Home</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="explore">
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+          </svg>
+          <span>Search</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="tv">
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+            <path d="M17 2l-5 5-5-5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span>TV</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-btn" data-tab="watchlist">
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round"></path>
+          </svg>
+          <span>Watchlist</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
