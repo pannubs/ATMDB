@@ -2,11 +2,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
-const READ_TOKEN = (process.env.TMDB_READ_TOKEN || "").trim();
-const API_KEY = (process.env.TMDB_API_KEY || "").trim();
+const CREDENTIAL = (process.env.TMDB_API_KEY || process.env.TMDB_READ_TOKEN || "")
+  .replace(/^Bearer\s+/i, "")
+  .trim();
 
-if (!READ_TOKEN && !API_KEY) {
-  console.error("Missing TMDB_READ_TOKEN or TMDB_API_KEY environment variable.");
+if (!CREDENTIAL) {
+  console.error("Missing TMDB_API_KEY or TMDB_READ_TOKEN environment variable.");
   process.exit(1);
 }
 
@@ -19,9 +20,13 @@ async function tmdbGet(endpoint, params = {}) {
   for (const [k, v] of Object.entries(params)) {
     url.searchParams.set(k, String(v));
   }
+
   const headers = { Accept: "application/json" };
-  if (READ_TOKEN) headers.Authorization = `Bearer ${READ_TOKEN}`;
-  else url.searchParams.set("api_key", API_KEY);
+  if (CREDENTIAL.includes(".")) {
+    headers.Authorization = `Bearer ${CREDENTIAL}`;
+  } else {
+    url.searchParams.set("api_key", CREDENTIAL);
+  }
 
   const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`TMDB ${endpoint} failed (${res.status})`);
@@ -131,7 +136,6 @@ async function main() {
     tv_popular: toList([tvPopP1, tvPopP2], "tv"),
   };
 
-  // Deduplicated local search index across all fetched lists
   const uniqueMap = new Map();
   for (const arr of Object.values(lists)) {
     for (const item of arr) {
