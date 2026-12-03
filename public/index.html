@@ -4,24 +4,67 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CineStream — Watch & Download</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Ambient Glowing Mesh Layer (Gives Glass Surfaces Depth & Color) -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
   <div class="app-shell">
-    <!-- Sticky Header -->
+    <!-- Floating Glass Sidebar (Desktop) + Floating Glass Search Bar -->
     <header id="top-bar" class="top-bar">
       <div class="header-inner">
         <div class="header-top">
           <button type="button" id="brand-home" class="brand">
-            Cine<span>Stream</span>
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+            </span>
+            <span class="brand-text">Cine<span>Stream</span></span>
           </button>
 
           <nav class="desktop-nav" aria-label="Main navigation">
-            <button type="button" class="dnav-btn active" data-tab="home">Home</button>
-            <button type="button" class="dnav-btn" data-tab="explore">Search</button>
-            <button type="button" class="dnav-btn" data-tab="tv">TV Shows</button>
-            <button type="button" class="dnav-btn" data-tab="watchlist">Watchlist</button>
+            <span class="nav-section-label">Menu</span>
+            <button type="button" class="dnav-btn active" data-tab="home">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke-linejoin="round"></path>
+              </svg>
+              <span>Home</span>
+            </button>
+            <button type="button" class="dnav-btn" data-tab="explore">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+              </svg>
+              <span>Search</span>
+            </button>
+            <button type="button" class="dnav-btn" data-tab="tv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                <path d="M17 2l-5 5-5-5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span>TV Shows</span>
+            </button>
+            <button type="button" class="dnav-btn" data-tab="watchlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round"></path>
+              </svg>
+              <span>Watchlist</span>
+            </button>
           </nav>
+
+          <div class="sidebar-footer" aria-hidden="true">
+            <span class="status-dot"></span>
+            <span>HD Catalog Ready</span>
+          </div>
         </div>
 
         <div class="search-wrap">
@@ -48,19 +91,39 @@
 
     <!-- HOME VIEW (100% Static JSON = 0 Function Calls) -->
     <main id="home-view" class="view">
+      <!-- Glass Spotlight Banner -->
+      <div class="glass-hero-banner">
+        <div class="glass-hero-content">
+          <span class="glass-eyebrow">Cinema Hub</span>
+          <h1 class="glass-hero-title">Watch &amp; Download in Crystal Clarity</h1>
+          <p class="glass-hero-sub">Explore trending movies, binge-worthy series, and instant HD links—all in one sleek glass workspace.</p>
+        </div>
+        <div class="glass-hero-badges" aria-hidden="true">
+          <span class="hero-chip">4K &amp; 1080p</span>
+          <span class="hero-chip">Instant Search</span>
+          <span class="hero-chip">Movies &amp; TV</span>
+        </div>
+      </div>
+
       <div id="recent-row" class="recent-row hidden"></div>
 
-      <section class="section">
+      <section class="section glass-panel">
         <div class="section-header">
-          <h2>Now Showing</h2>
+          <div class="section-title-group">
+            <span class="section-accent-bar"></span>
+            <h2>Now Showing</h2>
+          </div>
           <button type="button" id="see-all-now" class="see-all-btn">See All</button>
         </div>
         <div id="now-showing-row" class="poster-carousel"></div>
       </section>
 
-      <section class="section">
+      <section class="section glass-panel">
         <div class="section-header wrap-header">
-          <h2>Trending This Week</h2>
+          <div class="section-title-group">
+            <span class="section-accent-bar"></span>
+            <h2>Trending This Week</h2>
+          </div>
           <div class="toolbar-controls">
             <div id="home-type-pills" class="pills">
               <button type="button" class="pill active" data-type="all">All</button>
@@ -80,9 +143,12 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section glass-panel">
         <div class="section-header">
-          <h2>Popular Movies</h2>
+          <div class="section-title-group">
+            <span class="section-accent-bar"></span>
+            <h2>Popular Movies</h2>
+          </div>
           <button type="button" id="see-all-popular" class="see-all-btn">See All</button>
         </div>
         <div id="popular-list" class="popular-list"></div>
@@ -91,29 +157,34 @@
 
     <!-- GRID VIEW (Search / TV / Watchlist / See All) -->
     <main id="grid-view" class="view hidden">
-      <div class="section-header wrap-header">
-        <div>
-          <h2 id="grid-title">Search</h2>
-          <p id="grid-status" class="status-text"></p>
-        </div>
-        <div class="toolbar-controls">
-          <div id="grid-type-pills" class="pills hidden">
-            <button type="button" class="pill active" data-type="multi">All</button>
-            <button type="button" class="pill" data-type="movie">Movies</button>
-            <button type="button" class="pill" data-type="tv">TV</button>
+      <div class="section glass-panel">
+        <div class="section-header wrap-header">
+          <div>
+            <div class="section-title-group">
+              <span class="section-accent-bar"></span>
+              <h2 id="grid-title">Search</h2>
+            </div>
+            <p id="grid-status" class="status-text"></p>
           </div>
-          <select id="grid-sort-select" class="select-input" aria-label="Sort results">
-            <option value="default">Sort: Relevance</option>
-            <option value="rating">Highest Rated</option>
-            <option value="newest">Newest</option>
-          </select>
-          <button type="button" id="grid-back-btn" class="see-all-btn hidden">Back</button>
+          <div class="toolbar-controls">
+            <div id="grid-type-pills" class="pills hidden">
+              <button type="button" class="pill active" data-type="multi">All</button>
+              <button type="button" class="pill" data-type="movie">Movies</button>
+              <button type="button" class="pill" data-type="tv">TV</button>
+            </div>
+            <select id="grid-sort-select" class="select-input" aria-label="Sort results">
+              <option value="default">Sort: Relevance</option>
+              <option value="rating">Highest Rated</option>
+              <option value="newest">Newest</option>
+            </select>
+            <button type="button" id="grid-back-btn" class="see-all-btn hidden">Back</button>
+          </div>
         </div>
-      </div>
 
-      <div id="grid-container" class="media-grid"></div>
-      <div class="load-more-wrap">
-        <button type="button" id="grid-load-more" class="load-more-btn hidden">Load More</button>
+        <div id="grid-container" class="media-grid"></div>
+        <div class="load-more-wrap">
+          <button type="button" id="grid-load-more" class="load-more-btn hidden">Load More</button>
+        </div>
       </div>
     </main>
 
@@ -256,7 +327,7 @@
       </div>
     </section>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Floating Glass Mobile Bottom Navigation -->
     <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile navigation">
       <button type="button" class="nav-btn active" data-tab="home">
         <span class="nav-pill">
