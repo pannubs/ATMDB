@@ -233,7 +233,14 @@ function normalizeItem(raw, fallbackType = "movie") {
     date,
     rating: typeof raw.vote_average === "number" ? raw.vote_average : 0,
     poster_path: raw.poster_path || null,
+    backdrop_path: raw.backdrop_path || null,
+    overview: raw.overview || "",
     poster: raw.poster_path ? `${IMG_POSTER}${raw.poster_path}` : PLACEHOLDER_POSTER,
+    backdrop: raw.backdrop_path
+      ? `${IMG_BACKDROP}${raw.backdrop_path}`
+      : raw.poster_path
+      ? `${IMG_BACKDROP}${raw.poster_path}`
+      : PLACEHOLDER_POSTER,
     thumb: raw.poster_path ? `${IMG_THUMB}${raw.poster_path}` : PLACEHOLDER_POSTER,
     genre_ids: raw.genre_ids || [],
   };
@@ -296,6 +303,7 @@ function toggleWatchlist(media) {
   }
   localStorage.setItem("cinestream_watchlist", JSON.stringify(list));
   els.detailBookmark.classList.toggle("saved", isInWatchlist(media.id, media.type));
+  syncHeroSaveButton();
 }
 
 function getRecent() {
@@ -362,6 +370,7 @@ function showHome() {
   els.homeView.classList.remove("hidden");
   els.gridView.classList.add("hidden");
   els.detailView.classList.add("hidden");
+  syncHeroSaveButton();
   window.scrollTo(0, 0);
 }
 
@@ -458,6 +467,8 @@ function renderHomeCarousels() {
       `;
     })
     .join("");
+
+  initHeroCarousel();
 }
 
 async function loadHomeTrending(reset = true) {
@@ -934,7 +945,119 @@ function loadDownloadPanel() {
   els.downloadShell.appendChild(iframe);
 }
 
+// =========================================================
+// Glassmorphism Hero Carousel & Live Theme Customiser
+// =========================================================
+let heroSlides = [];
+let heroIdx = 0;
+let heroTimer = null;
+
+function applyGlassTheme(themeName) {
+  const valid = ["nebula", "amber", "cinema"].includes(themeName) ? themeName : "nebula";
+  document.documentElement.setAttribute("data-theme", valid);
+  localStorage.setItem("cinestream_glass_theme", valid);
+  document.querySelectorAll(".theme-dot").forEach((dot) => {
+    dot.classList.toggle("active", dot.dataset.theme === valid);
+  });
+}
+
+function syncHeroSaveButton() {
+  const saveBtn = $("hero-save-btn");
+  const item = heroSlides[heroIdx];
+  if (saveBtn && item) {
+    saveBtn.classList.toggle("saved", isInWatchlist(item.id, item.type));
+  }
+}
+
+function renderHeroSlide(index) {
+  if (!heroSlides.length) return;
+  heroIdx = (index + heroSlides.length) % heroSlides.length;
+  const item = heroSlides[heroIdx];
+
+  const spotlight = $("hero-spotlight");
+  if (!spotlight) return;
+  spotlight.classList.remove("hidden");
+
+  $("hero-backdrop").src = item.backdrop || item.poster;
+  $("hero-badge").textContent = item.type === "tv" ? "FEATURED SERIES" : "NOW SHOWING";
+  $("hero-rating").textContent = item.rating ? `★ ${item.rating.toFixed(1)}` : "★ HD";
+  $("hero-year").textContent = item.year || "2026";
+  $("hero-title").textContent = item.title;
+  $("hero-overview").textContent =
+    item.overview || "Stream in HD or open direct download links instantly from the catalog.";
+
+  $("hero-genres").innerHTML = (item.genre_ids || [])
+    .slice(0, 3)
+    .filter((gid) => GENRE_MAP[gid])
+    .map((gid) => `<span>${GENRE_MAP[gid]}</span>`)
+    .join("");
+
+  syncHeroSaveButton();
+
+  $("hero-dots").innerHTML = heroSlides
+    .map((_, i) => `<button type="button" class="hero-dot ${i === heroIdx ? "active" : ""}" data-idx="${i}" aria-label="Slide ${i + 1}"></button>`)
+    .join("");
+}
+
+function restartHeroTimer() {
+  clearInterval(heroTimer);
+  heroTimer = setInterval(() => {
+    if (!els.homeView.classList.contains("hidden") && heroSlides.length > 1) {
+      renderHeroSlide(heroIdx + 1);
+    }
+  }, 6500);
+}
+
+function initHeroCarousel() {
+  heroSlides = (state.cachedNowShowing.length ? state.cachedNowShowing : state.cachedPopular).slice(0, 5);
+  if (!heroSlides.length) return;
+  renderHeroSlide(0);
+  restartHeroTimer();
+}
+
 // Event Listeners
+document.querySelectorAll(".theme-dot").forEach((dot) => {
+  dot.addEventListener("click", () => applyGlassTheme(dot.dataset.theme));
+});
+
+$("hero-prev")?.addEventListener("click", () => {
+  renderHeroSlide(heroIdx - 1);
+  restartHeroTimer();
+});
+
+$("hero-next")?.addEventListener("click", () => {
+  renderHeroSlide(heroIdx + 1);
+  restartHeroTimer();
+});
+
+$("hero-dots")?.addEventListener("click", (e) => {
+  const dot = e.target.closest(".hero-dot");
+  if (!dot) return;
+  renderHeroSlide(Number(dot.dataset.idx));
+  restartHeroTimer();
+});
+
+$("hero-watch-btn")?.addEventListener("click", async () => {
+  const item = heroSlides[heroIdx];
+  if (!item) return;
+  await openDetails(item.id, item.type);
+  state.serverId = SERVERS[0].id;
+  activateWorkspace("watch");
+});
+
+$("hero-dl-btn")?.addEventListener("click", async () => {
+  const item = heroSlides[heroIdx];
+  if (!item) return;
+  await openDetails(item.id, item.type);
+  activateWorkspace("download");
+});
+
+$("hero-save-btn")?.addEventListener("click", () => {
+  const item = heroSlides[heroIdx];
+  if (!item) return;
+  toggleWatchlist(item);
+});
+
 els.brandHome.addEventListener("click", () => {
   els.searchInput.value = "";
   els.clearSearch.classList.add("hidden");
@@ -1118,6 +1241,7 @@ els.detailBack.addEventListener("click", () => {
     }
   } else {
     els.homeView.classList.remove("hidden");
+    syncHeroSaveButton();
   }
 });
 
@@ -1160,5 +1284,6 @@ els.sandboxToggle.addEventListener("change", () => {
 });
 
 // Boot
+applyGlassTheme(localStorage.getItem("cinestream_glass_theme") || "nebula");
 renderServerButtons();
 initHome();
