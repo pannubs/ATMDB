@@ -4,7 +4,7 @@ const IMG_THUMB = "https://image.tmdb.org/t/p/w92";
 const IMG_BACKDROP = "https://image.tmdb.org/t/p/w1280";
 
 const PLACEHOLDER_POSTER =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='100%25' height='100%25' fill='%23141722'/%3E%3Ctext x='50%25' y='50%25' fill='%2364748b' font-family='sans-serif' font-size='16' text-anchor='middle'%3ENo Poster%3C/text%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='100%25' height='100%25' fill='%231a120d'/%3E%3Ctext x='50%25' y='50%25' fill='%23b6a494' font-family='sans-serif' font-size='16' text-anchor='middle'%3ENo Poster%3C/text%3E%3C/svg%3E";
 
 const GENRE_MAP = {
   28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
@@ -21,7 +21,7 @@ const SERVERS = [
     getUrl: ({ type, id, title, season, episode }) =>
       type === "tv"
         ? `https://embed.vidrift.net/embed/tv/${id}/${season}/${episode}`
-        : `https://embed.vidrift.net/embed/movie/${id}?title=${encodeURIComponent(title)}&brand=CineStream&brandColor=e11d48&download=1`,
+        : `https://embed.vidrift.net/embed/movie/${id}?title=${encodeURIComponent(title)}&brand=CineStream&brandColor=f97316&download=1`,
   },
   {
     id: "server2",
@@ -37,7 +37,7 @@ const SERVERS = [
     getUrl: ({ type, id, season, episode }) =>
       type === "tv"
         ? `https://player.vidgold.net/embed/tv/${id}/${season}/${episode}`
-        : `https://player.vidgold.net/embed/movie/${id}?primarycolor=e11d48&secondarycolor=0b0c11&iconcolor=eef3fb&iconsize=1.3&font=Verdana`,
+        : `https://player.vidgold.net/embed/movie/${id}?primarycolor=f97316&secondarycolor=0d0907&iconcolor=fff9f4&iconsize=1.3&font=Verdana`,
   },
   {
     id: "server4",
@@ -99,11 +99,9 @@ function writeCache(key, val, ttlMs) {
 const state = {
   activeTab: "home",
   previousView: "home",
-  // Pre-built static catalog
   staticCatalog: null,
   prebuiltSet: new Set(),
   localIndex: [],
-  // Home view state
   homeType: "all",
   homeSort: "default",
   homePage: 1,
@@ -112,7 +110,6 @@ const state = {
   cachedNowShowing: [],
   cachedPopular: [],
   cachedTvPopular: [],
-  // Grid view state
   gridMode: "search",
   gridQuery: "",
   gridType: "multi",
@@ -121,10 +118,8 @@ const state = {
   gridTotalPages: 1,
   gridItems: [],
   isSearching: false,
-  // Local dropdown state
   suggItems: [],
   suggIndex: -1,
-  // Active detail media
   media: null,
   workspaceMode: "watch",
   serverId: SERVERS[0].id,
@@ -253,7 +248,7 @@ function sortItems(items, sortBy) {
   return copy;
 }
 
-// Dynamic API Wrapper (with localStorage cache + friendly quota message)
+// Dynamic API Wrapper
 async function apiTmdb(action, params = {}, cacheTtlMs = 0) {
   const qs = new URLSearchParams({ action, ...params }).toString();
   if (cacheTtlMs > 0) {
@@ -335,7 +330,7 @@ function cardMarkup(item, cls = "grid-card") {
   return `
     <article class="${cls}" data-id="${item.id}" data-type="${item.type}">
       <div class="poster-wrap">
-        <img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" />
+        <img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
         <span class="type-tag">${item.type}</span>
         ${item.rating > 0 ? `<span class="score-tag">&#9733; ${item.rating.toFixed(1)}</span>` : ""}
       </div>
@@ -399,7 +394,7 @@ function renderGridContainer(emptyMsg = "Nothing to display.") {
   els.gridContainer.innerHTML = list.map((item) => cardMarkup(item, "grid-card")).join("");
 }
 
-// Static-First Home Initialization (0 Cloudflare Function Calls!)
+// Static-First Home Initialization
 async function initHome() {
   renderRecent();
 
@@ -419,10 +414,9 @@ async function initHome() {
       return;
     }
   } catch {
-    // Static catalog not built yet; fall back cleanly to /api/tmdb
+    // Fall back to /api/tmdb
   }
 
-  // Fallback if GitHub Action has not run yet
   try {
     const [nowData, popData] = await Promise.all([
       apiTmdb("now_playing", {}, 3600000),
@@ -454,7 +448,7 @@ function renderHomeCarousels() {
         .join("");
       return `
         <article class="popular-item" data-id="${movie.id}" data-type="movie">
-          <img class="popular-thumb" src="${movie.poster}" alt="${escapeHtml(movie.title)}" loading="lazy" />
+          <img class="popular-thumb" src="${movie.poster}" alt="${escapeHtml(movie.title)}" loading="lazy" decoding="async" />
           <div class="popular-info">
             <h3>${escapeHtml(movie.title)}</h3>
             <div class="card-sub">
@@ -507,7 +501,7 @@ function renderHomeTrending() {
   els.trendingGrid.innerHTML = sorted.map((item) => cardMarkup(item, "grid-card")).join("");
 }
 
-// Search — Strictly Triggered on Submit / Click Search (ZERO keystroke API calls)
+// Search
 async function runSearch(query, reset = true) {
   const clean = query.trim();
   if (!clean) {
@@ -535,7 +529,6 @@ async function runSearch(query, reset = true) {
   }
 
   try {
-    // 6-hour browser cache on identical searches
     const data = await apiTmdb(
       "search",
       { query: clean, type: state.gridType, page: state.gridPage },
@@ -550,7 +543,6 @@ async function runSearch(query, reset = true) {
     els.gridLoadMore.classList.toggle("hidden", state.gridPage >= state.gridTotalPages);
     renderGridContainer("No movies or TV shows matched your search.");
   } catch (err) {
-    // Graceful fallback: show local static catalog matches if live search is rate-limited
     const localHits = filterLocalCatalog(clean);
     if (reset && localHits.length) {
       state.gridItems = localHits;
@@ -600,7 +592,7 @@ async function loadPopularTv(reset = true) {
   }
 }
 
-// Local-Only Instant Filtering (0 Network / 0 Function Calls While Typing)
+// Local Instant Suggestions
 function filterLocalCatalog(query) {
   const needle = query.toLowerCase();
   return state.localIndex
@@ -658,11 +650,10 @@ function closeSuggestions() {
   state.suggIndex = -1;
 }
 
-// Unified Detail Workspace (Static Prebuilt JSON -> localStorage -> /api/tmdb)
+// Unified Detail Workspace
 async function fetchTitleDetails(id, type) {
   const key = `${type}-${id}`;
 
-  // 1. Static pre-built JSON (0 Function calls!)
   if (state.prebuiltSet.has(key)) {
     try {
       const res = await fetch(`/data/details/${key}.json`);
@@ -672,7 +663,6 @@ async function fetchTitleDetails(id, type) {
     }
   }
 
-  // 2. Dynamic /api/tmdb with 24-hour localStorage cache
   const raw = await apiTmdb("details", { id, type }, 24 * 3600 * 1000);
   const trailer =
     (raw.videos?.results || []).find((v) => v.site === "YouTube" && v.type === "Trailer") ||
@@ -795,7 +785,6 @@ async function openDetails(id, type) {
       els.episodeBar.classList.add("hidden");
     }
   } catch (err) {
-    // Direct ID fallback: Watch & Download STILL work even if TMDB metadata fails
     els.detailTitle.textContent = `${type.toUpperCase()} #${id}`;
     els.detailOverview.textContent = `${err.message} You can still use Watch Online or Download below.`;
     if (type === "tv") {
@@ -826,7 +815,6 @@ async function loadSeasonEpisodes(seasonNum, refreshWorkspace = true) {
   state.media.season = sNum;
   state.media.episode = 1;
 
-  // Use bundled Season 1 episodes directly (0 extra Function calls!)
   if (sNum === 1 && Array.isArray(state.media.season1Episodes) && state.media.season1Episodes.length) {
     renderEpisodeOptions(state.media.season1Episodes);
     if (refreshWorkspace && !els.workspacePanel.classList.contains("hidden")) renderActiveWorkspace();
@@ -946,20 +934,11 @@ function loadDownloadPanel() {
 }
 
 // =========================================================
-// Glassmorphism Hero Carousel & Live Theme Customiser
+// Featured Hero Carousel
 // =========================================================
 let heroSlides = [];
 let heroIdx = 0;
 let heroTimer = null;
-
-function applyGlassTheme(themeName) {
-  const valid = ["nebula", "amber", "cinema"].includes(themeName) ? themeName : "nebula";
-  document.documentElement.setAttribute("data-theme", valid);
-  localStorage.setItem("cinestream_glass_theme", valid);
-  document.querySelectorAll(".theme-dot").forEach((dot) => {
-    dot.classList.toggle("active", dot.dataset.theme === valid);
-  });
-}
 
 function syncHeroSaveButton() {
   const saveBtn = $("hero-save-btn");
@@ -1016,10 +995,6 @@ function initHeroCarousel() {
 }
 
 // Event Listeners
-document.querySelectorAll(".theme-dot").forEach((dot) => {
-  dot.addEventListener("click", () => applyGlassTheme(dot.dataset.theme));
-});
-
 $("hero-prev")?.addEventListener("click", () => {
   renderHeroSlide(heroIdx - 1);
   restartHeroTimer();
@@ -1284,6 +1259,5 @@ els.sandboxToggle.addEventListener("change", () => {
 });
 
 // Boot
-applyGlassTheme(localStorage.getItem("cinestream_glass_theme") || "nebula");
 renderServerButtons();
 initHome();
